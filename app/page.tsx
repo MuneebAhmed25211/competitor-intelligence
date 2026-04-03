@@ -63,9 +63,15 @@ export default function Home() {
         country,
       });
       setReport(res.data.final_report);
-    } catch {
-      setError('Connection failed. Check your backend URL and try again.');
-    } finally {
+    } catch (err: unknown) {
+        if (axios.isAxiosError(err) && err.response?.status === 429) {
+          setError(
+            'Daily demo limit reached. Email muneebahmed@gmail.com for full access or a custom build.'
+          );
+        } else {
+    setError('Connection failed. Check your backend URL and try again.');
+  }
+} finally {
       setLoading(false);
     }
   };
