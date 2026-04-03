@@ -82,50 +82,69 @@ export default function Home() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownloadPDF = async () => {
-    if (!reportContentRef.current) return;
-    setDownloading(true);
-    try {
-      const canvas = await html2canvas(reportContentRef.current, {
-        scale: 2,
-        backgroundColor: '#0a0f1a',
-        useCORS: true,
-        logging: false,
-      });
+const handleDownloadPDF = async () => {
+  if (!reportContentRef.current) return;
+  setDownloading(true);
+  try {
+    const element = reportContentRef.current;
+    
+    // Save original styles
+    const originalMaxHeight = element.style.maxHeight;
+    const originalOverflow = element.style.overflow;
+    
+    // Temporarily expand to full height
+    element.style.maxHeight = 'none';
+    element.style.overflow = 'visible';
+    
+    // Wait for rerender
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    const canvas = await html2canvas(element, {
+      scale: 2,
+      backgroundColor: '#0a0f1a',
+      useCORS: true,
+      logging: false,
+      // Capture full scrollable height
+      windowHeight: element.scrollHeight,
+      height: element.scrollHeight,
+    });
 
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-      });
+    // Restore original styles
+    element.style.maxHeight = originalMaxHeight;
+    element.style.overflow = originalOverflow;
 
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
 
-      // Handle multi-page if report is long
-      let heightLeft = imgHeight;
-      let position = 0;
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = pdfWidth;
+    const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
+    let heightLeft = imgHeight;
+    let position = 0;
+
+    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+    heightLeft -= pdfHeight;
+
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight;
+      pdf.addPage();
       pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
       heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
-      }
-
-      pdf.save(`${company}-competitor-intelligence-report.pdf`);
-    } catch (err) {
-      console.error('PDF generation failed:', err);
-    } finally {
-      setDownloading(false);
     }
-  };
+
+    pdf.save(`${company}-competitor-intelligence-report.pdf`);
+  } catch (err) {
+    console.error('PDF generation failed:', err);
+  } finally {
+    setDownloading(false);
+  }
+};
 
   return (
     <div className="ci-root">
