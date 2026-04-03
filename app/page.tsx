@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import axios from 'axios';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 const countries = [
   "United States", "United Kingdom", "Germany", "Canada",
@@ -21,9 +23,10 @@ export default function Home() {
   const [error, setError] = useState('');
   const [stageIdx, setStageIdx] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const stageTimer = useRef<NodeJS.Timeout | null>(null);
   const reportRef = useRef<HTMLDivElement>(null);
-
+  const reportContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -73,9 +76,53 @@ export default function Home() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleDownloadPDF = async () => {
+    if (!reportContentRef.current) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(reportContentRef.current, {
+        scale: 2,
+        backgroundColor: '#0a0f1a',
+        useCORS: true,
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      // Handle multi-page if report is long
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+
+      pdf.save(`${company}-competitor-intelligence-report.pdf`);
+    } catch (err) {
+      console.error('PDF generation failed:', err);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <div className="ci-root">
-      {/* Animated grid background */}
       <div className="ci-bg" aria-hidden>
         <div className="ci-grid" />
         <div className="ci-orb ci-orb-1" />
@@ -85,7 +132,6 @@ export default function Home() {
 
       <div className="ci-wrap">
 
-        {/* ── HEADER ── */}
         <header className="ci-header">
           <div className="ci-badge">MULTI-AGENT SYSTEM</div>
           <h1 className="ci-title">
@@ -96,7 +142,6 @@ export default function Home() {
             Production-grade AI system for deep market reconnaissance
           </p>
 
-          {/* Pipeline indicator */}
           <div className="ci-pipeline">
             {STAGES.map((s, i) => (
               <div key={s} className="ci-pipeline-item">
@@ -108,10 +153,8 @@ export default function Home() {
           </div>
         </header>
 
-        {/* ── MAIN GRID ── */}
         <main className="ci-main">
 
-          {/* FORM PANEL */}
           <section className="ci-panel ci-panel-form">
             <div className="ci-panel-header">
               <div className="ci-panel-icon">⬡</div>
@@ -200,7 +243,6 @@ export default function Home() {
               )}
             </form>
 
-            {/* Agent cards */}
             <div className="ci-agents">
               {[
                 { icon: '◉', name: 'Planner', desc: 'Decomposes query' },
@@ -217,7 +259,6 @@ export default function Home() {
             </div>
           </section>
 
-          {/* RESULT PANEL */}
           <section className="ci-panel ci-panel-result" ref={reportRef}>
             <div className="ci-panel-header">
               <div className="ci-panel-icon">◆</div>
@@ -225,10 +266,21 @@ export default function Home() {
                 <h2 className="ci-panel-title">Intelligence Report</h2>
                 <p className="ci-panel-desc">AI-generated competitive analysis</p>
               </div>
+
+              {/* Buttons — only show when report exists */}
               {report && (
-                <button className="ci-copy-btn" onClick={handleCopy}>
-                  {copied ? '✓ Copied' : '⎘ Copy'}
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button className="ci-copy-btn" onClick={handleCopy}>
+                    {copied ? '✓ Copied' : '⎘ Copy'}
+                  </button>
+                  <button
+                    className="ci-copy-btn"
+                    onClick={handleDownloadPDF}
+                    disabled={downloading}
+                  >
+                    {downloading ? '⏳ Generating...' : '⬇ PDF'}
+                  </button>
+                </div>
               )}
             </div>
 
@@ -256,7 +308,7 @@ export default function Home() {
               )}
 
               {report && (
-                <div className="ci-report prose">
+                <div className="ci-report prose" ref={reportContentRef}>
                   <ReactMarkdown>{report}</ReactMarkdown>
                 </div>
               )}
@@ -265,7 +317,6 @@ export default function Home() {
 
         </main>
 
-        {/* ── FOOTER ── */}
         <footer className="ci-footer">
           <span className="ci-footer-dot" />
           Built by <strong>Muneeb Ahmed</strong> · Full Stack AI Developer
