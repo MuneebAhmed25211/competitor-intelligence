@@ -73,14 +73,29 @@ export default function Home() {
       });
       setReport(res.data.final_report);
     } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response?.status === 429) {
-        setError(
-          'Daily demo limit reached. Email muneebahmed@gmail.com for full access or a custom build.'
-        );
-      } else {
-        setError('Connection failed. Check your backend URL and try again.');
-      }
-    } finally {
+        if (axios.isAxiosError(err)) {
+          const status = err.response?.status;
+          const detail = err.response?.data?.detail;
+
+        if (status === 429 || detail === "daily_limit_reached") {
+          setError(
+            "This demo has reached today's limit. Want full access or a custom AI system built for your business? Email muneebahmad25211@gmail.com"
+          );
+        } else if (status === 503 || detail === "search_limit_reached") {
+            setError(
+              "Search capacity temporarily reached. Want this built for your business with unlimited searches? Email muneebahmad25211@gmail.com"
+            );
+          } else {
+              setError(
+                "Something went wrong running the analysis. Want a custom version built for your business? Email muneebahmad25211@gmail.com"
+              );
+            }
+          } else {
+              setError(
+                "Unable to connect. Want a custom AI intelligence system built for your business? Email muneebahmad25211@gmail.com"
+              );
+            }
+          }finally {
       setLoading(false);
     }
   };
