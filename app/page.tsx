@@ -11,6 +11,14 @@ const countries = [
   "Australia", "India", "Pakistan", "France", "Japan", "Singapore"
 ];
 
+const competitorLevels = [
+  "All sizes",
+  "Enterprise (Market leaders)",
+  "Mid-market (Established brands)",
+  "Small business (Startups & emerging)",
+  "Direct competitors (Same size & stage)",
+];
+
 const STAGES = ['Planning', 'Searching', 'Analyzing', 'Compiling'];
 
 export default function Home() {
@@ -18,6 +26,7 @@ export default function Home() {
   const [company, setCompany] = useState('');
   const [niche, setNiche] = useState('');
   const [country, setCountry] = useState('United States');
+  const [competitorLevel, setCompetitorLevel] = useState('All sizes');
   const [report, setReport] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -61,17 +70,18 @@ export default function Home() {
         company_name: company,
         niche,
         country,
+        competitor_level: competitorLevel,
       });
       setReport(res.data.final_report);
     } catch (err: unknown) {
-        if (axios.isAxiosError(err) && err.response?.status === 429) {
-          setError(
-            'Daily demo limit reached. Email muneebahmed@gmail.com for full access or a custom build.'
-          );
-        } else {
-    setError('Connection failed. Check your backend URL and try again.');
-  }
-} finally {
+      if (axios.isAxiosError(err) && err.response?.status === 429) {
+        setError(
+          'Daily demo limit reached. Email muneebahmed@gmail.com for full access or a custom build.'
+        );
+      } else {
+        setError('Connection failed. Check your backend URL and try again.');
+      }
+    } finally {
       setLoading(false);
     }
   };
@@ -82,69 +92,61 @@ export default function Home() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-const handleDownloadPDF = async () => {
-  if (!reportContentRef.current) return;
-  setDownloading(true);
-  try {
-    const element = reportContentRef.current;
-    
-    // Save original styles
-    const originalMaxHeight = element.style.maxHeight;
-    const originalOverflow = element.style.overflow;
-    
-    // Temporarily expand to full height
-    element.style.maxHeight = 'none';
-    element.style.overflow = 'visible';
-    
-    // Wait for rerender
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    const canvas = await html2canvas(element, {
-      scale: 2,
-      backgroundColor: '#0a0f1a',
-      useCORS: true,
-      logging: false,
-      // Capture full scrollable height
-      windowHeight: element.scrollHeight,
-      height: element.scrollHeight,
-    });
+  const handleDownloadPDF = async () => {
+    if (!reportContentRef.current) return;
+    setDownloading(true);
+    try {
+      const element = reportContentRef.current;
+      const originalMaxHeight = element.style.maxHeight;
+      const originalOverflow = element.style.overflow;
+      element.style.maxHeight = 'none';
+      element.style.overflow = 'visible';
+      await new Promise(resolve => setTimeout(resolve, 100));
 
-    // Restore original styles
-    element.style.maxHeight = originalMaxHeight;
-    element.style.overflow = originalOverflow;
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        backgroundColor: '#0a0f1a',
+        useCORS: true,
+        logging: false,
+        windowHeight: element.scrollHeight,
+        height: element.scrollHeight,
+      });
 
-    const imgData = canvas.toDataURL('image/png');
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
+      element.style.maxHeight = originalMaxHeight;
+      element.style.overflow = originalOverflow;
 
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = pdf.internal.pageSize.getHeight();
-    const imgWidth = pdfWidth;
-    const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
 
-    let heightLeft = imgHeight;
-    let position = 0;
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
-    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-    heightLeft -= pdfHeight;
+      let heightLeft = imgHeight;
+      let position = 0;
 
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeight;
-      pdf.addPage();
       pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
       heightLeft -= pdfHeight;
-    }
 
-    pdf.save(`${company}-competitor-intelligence-report.pdf`);
-  } catch (err) {
-    console.error('PDF generation failed:', err);
-  } finally {
-    setDownloading(false);
-  }
-};
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+
+      pdf.save(`${company}-competitor-intelligence-report.pdf`);
+    } catch (err) {
+      console.error('PDF generation failed:', err);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <div className="ci-root">
@@ -156,7 +158,6 @@ const handleDownloadPDF = async () => {
       </div>
 
       <div className="ci-wrap">
-
         <header className="ci-header">
           <div className="ci-badge">MULTI-AGENT SYSTEM</div>
           <h1 className="ci-title">
@@ -166,7 +167,6 @@ const handleDownloadPDF = async () => {
           <p className="ci-subtitle">
             Production-grade AI system for deep market reconnaissance
           </p>
-
           <div className="ci-pipeline">
             {STAGES.map((s, i) => (
               <div key={s} className="ci-pipeline-item">
@@ -179,7 +179,6 @@ const handleDownloadPDF = async () => {
         </header>
 
         <main className="ci-main">
-
           <section className="ci-panel ci-panel-form">
             <div className="ci-panel-header">
               <div className="ci-panel-icon">⬡</div>
@@ -190,7 +189,6 @@ const handleDownloadPDF = async () => {
             </div>
 
             <form onSubmit={handleSubmit} className="ci-form">
-
               <div className="ci-field">
                 <label className="ci-label">
                   <span className="ci-label-tag">01</span>
@@ -237,6 +235,25 @@ const handleDownloadPDF = async () => {
                     className="ci-input ci-select"
                   >
                     {countries.map(c => <option key={c}>{c}</option>)}
+                  </select>
+                  <span className="ci-select-arrow">▾</span>
+                  <div className="ci-input-line" />
+                </div>
+              </div>
+
+              {/* NEW — Competitor Level Field */}
+              <div className="ci-field">
+                <label className="ci-label">
+                  <span className="ci-label-tag">04</span>
+                  Competitor Level
+                </label>
+                <div className="ci-input-wrap ci-select-wrap">
+                  <select
+                    value={competitorLevel}
+                    onChange={e => setCompetitorLevel(e.target.value)}
+                    className="ci-input ci-select"
+                  >
+                    {competitorLevels.map(l => <option key={l}>{l}</option>)}
                   </select>
                   <span className="ci-select-arrow">▾</span>
                   <div className="ci-input-line" />
@@ -291,8 +308,6 @@ const handleDownloadPDF = async () => {
                 <h2 className="ci-panel-title">Intelligence Report</h2>
                 <p className="ci-panel-desc">AI-generated competitive analysis</p>
               </div>
-
-              {/* Buttons — only show when report exists */}
               {report && (
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button className="ci-copy-btn" onClick={handleCopy}>
@@ -339,14 +354,12 @@ const handleDownloadPDF = async () => {
               )}
             </div>
           </section>
-
         </main>
 
         <footer className="ci-footer">
           <span className="ci-footer-dot" />
           Built by <strong>Muneeb Ahmed</strong> · Full Stack AI Developer
         </footer>
-
       </div>
 
       <style>{}</style>
