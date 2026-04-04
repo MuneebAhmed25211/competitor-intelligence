@@ -16,7 +16,6 @@ const competitorLevels = [
   "Enterprise (Market leaders)",
   "Mid-market (Established brands)",
   "Small business (Startups & emerging)",
-  "Direct competitors (Same size & stage)",
 ];
 
 const STAGES = ['Planning', 'Searching', 'Analyzing', 'Compiling'];
